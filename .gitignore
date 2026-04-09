@@ -1,0 +1,16 @@
+# Port-forward PID files
+.port-forward.pid
+*.pid
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.log

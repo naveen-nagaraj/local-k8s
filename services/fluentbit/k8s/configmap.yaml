@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit-config
+  namespace: fluentbit
+  labels:
+    app: fluentbit-http-server
+    managed-by: local-k8s
+data:
+  parsers.conf: |
+    [PARSER]
+      Name        json_parser
+      Format      json
+      Time_Key    time
+      Time_Format %Y-%m-%dT%H:%M:%S.%LZ
+
+  fluent-bit.conf: |
+    [SERVICE]
+      Flush         5
+      Grace         10
+      Log_Level     info
+      Daemon        off
+      HTTP_Server   On
+      HTTP_Listen   0.0.0.0
+      HTTP_Port     2020
+      Parsers_File  /fluent-bit/etc/parsers.conf
+
+    # MCP Metering Dev - Port 4000 (stdout for local debugging)
+    [INPUT]
+      name                     http
+      listen                   0.0.0.0
+      port                     4000
+      successful_response_code 200
+      Tag                      mcp_metering_dev
+
+    [OUTPUT]
+      Name           stdout
+      format         json_lines
+      Match          mcp_metering_dev
+
+    # App Metrics Dev - Port 4010 (stdout for local debugging)
+    [INPUT]
+      name                     http
+      listen                   0.0.0.0
+      port                     4010
+      successful_response_code 200
+      Tag                      app_metrics_dev
+
+    [OUTPUT]
+      Name           stdout
+      format         json_lines
+      Match          app_metrics_dev
+
+    # Marketplace Events Dev - Port 4020 (stdout for local debugging)
+    [INPUT]
+      name                     http
+      listen                   0.0.0.0
+      port                     4020
+      successful_response_code 200
+      Tag                      marketplace_events_dev
+
+    [OUTPUT]
+      Name           stdout
+      format         json_lines
+      Match          marketplace_events_dev
+
+    # Health check metrics
+    [INPUT]
+      name            fluentbit_metrics
+      tag             internal_metrics
+      scrape_interval 30
+
+    [OUTPUT]
+      name            prometheus_exporter
+      match           internal_metrics
+      host            0.0.0.0
+      port            2021

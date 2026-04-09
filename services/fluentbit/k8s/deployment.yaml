@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fluentbit-http-server
+  namespace: fluentbit
+  labels:
+    app: fluentbit-http-server
+    managed-by: local-k8s
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fluentbit-http-server
+  template:
+    metadata:
+      labels:
+        app: fluentbit-http-server
+    spec:
+      containers:
+        - name: fluent-bit
+          image: fluent/fluent-bit:3.0
+          ports:
+            - containerPort: 2020
+              name: http-health
+            - containerPort: 2021
+              name: prometheus
+            - containerPort: 4000
+              name: mcp-metering
+            - containerPort: 4010
+              name: app-metrics
+            - containerPort: 4020
+              name: events
+          volumeMounts:
+            - name: config
+              mountPath: /fluent-bit/etc/fluent-bit.conf
+              subPath: fluent-bit.conf
+            - name: config
+              mountPath: /fluent-bit/etc/parsers.conf
+              subPath: parsers.conf
+          resources:
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 2020
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 2020
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: fluent-bit-config
